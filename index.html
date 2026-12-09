@@ -51,7 +51,7 @@ function setHealth(state,label){$("dot").className="dot "+state;$("statusText").
 function showError(id,msg){$(id).hidden=!msg;$(id).textContent=msg||""}
 function display(id,value){const el=$(id);if(value===undefined||value===null||value===""){el.textContent="No output returned.";el.classList.add("placeholder")}else{el.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);el.classList.remove("placeholder")}}
 async function checkHealth(){
- $("refresh").disabled=true;$("run").disabled=true;ready=false;
+ $("refresh").disabled=true;$("run").disabled=false;ready=false;
  try{
   const r=await fetch(API+"/health",{cache:"no-store"});
   if(!r.ok)throw new Error("Render health returned HTTP "+r.status);
@@ -63,14 +63,14 @@ async function checkHealth(){
   showError("healthError",h.error||"");
   ready=h.graph_ready===true && h.status==="ready";
   if(ready){setHealth("ok","Backend online · agents ready");$("runHint").textContent="Backend ready. You can submit the student workflow."}
-  else{setHealth("wait","Render online · graph not ready");$("runHint").textContent="The website is online, but Render has not initialised the agent graph. Agent execution is disabled."}
+  else{setHealth("wait","Render online · graph not ready");$("runHint").textContent="The website is online. You can still submit; the API will return its actual readiness/error response if startup is incomplete."}
  }catch(e){
   $("graphReady").textContent="Unavailable";$("studentCount").textContent="—";$("stage").textContent="Health check failed";$("model").textContent="—";
   setHealth("bad","Backend unavailable");showError("healthError",e.message+" — The static GitHub Pages interface remains available.");
-  $("runHint").textContent="Cannot reach Render. Check the Render service and its logs.";
+  $("runHint").textContent="Cannot reach Render yet. You can retry the real API request below.";
  }
  $("lastChecked").textContent="Last checked: "+new Date().toLocaleTimeString();
- $("run").disabled=!ready;$("refresh").disabled=false;
+ $("run").disabled=false;$("refresh").disabled=false;
 }
 $("refresh").addEventListener("click",checkHealth);
 $("run").addEventListener("click",async()=>{
@@ -90,7 +90,7 @@ $("run").addEventListener("click",async()=>{
  }catch(e){
   $("workflowState").textContent="Execution failed";showError("runError",e.message);
   ["a1","a2","a3","a4"].forEach(id=>$(id).textContent="Not confirmed");
- }finally{await checkHealth()}
+ }finally{$("run").disabled=false;await checkHealth()}
 });
 checkHealth();setInterval(checkHealth,20000);
 </script></body></html>

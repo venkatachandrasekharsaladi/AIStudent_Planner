@@ -326,13 +326,26 @@ def run_agents(request: RunRequest):
             "progress_update": request.progress_update
         }
         output = student_graph.invoke(state)
-        # Persist monitoring input to the SQLite progress_log created by notebook cell 19.
-        with sqlite3.connect(DB_PATH, timeout=10) as con:
-            con.execute(
-                "INSERT INTO progress_log (student_id, update_text) VALUES (?, ?)",
-                (request.student_id, request.progress_update)
-            )
+        # Persistence is best-effort: a database schema mismatch must not discard
+        # successful outputs from the four-agent graph.
+        persistence = {"saved": False, "error": None}
+        try:
+            with sqlite3.connect(DB_PATH, timeout=10) as con:
+                columns = {row[1] for row in con.execute("PRAGMA table_info(progress_log)")}
+                if not columns:
+                    raise RuntimeError("SQLite progress_log table is missing.")
+                if {"student_id", "update_text"}.issubset(columns):
+                    con.execute(
+                        "INSERT INTO progress_log (student_id, update_text) VALUES (?, ?)",
+                        (request.student_id, request.progress_update)
+                    )
+                else:
+                    raise RuntimeError("progress_log schema does not contain student_id and update_text.")
+            persistence["saved"] = True
+        except Exception as persist_exc:
+            persistence["error"] = f"{type(persist_exc).__name__}: {persist_exc}"
         return {
+            "persistence": persistence,
             "student_id": request.student_id,
             "student_profile": profile,
             "risk_probability": output.get("risk_probability"),

@@ -57,3 +57,8 @@ The optional available-hours input updates the student profile passed to the ori
 ## 6. GitHub Pages
 
 The existing workflow at `.github/workflows/pages.yml` deploys the static `index.html`. In GitHub repository Settings → Pages, set the source to **GitHub Actions** if it is not already configured.
+
+
+## Deployment workflow note
+
+GitHub Pages deployment artifacts now use a unique name for each workflow attempt to avoid duplicate-artifact failures when a job is retried.

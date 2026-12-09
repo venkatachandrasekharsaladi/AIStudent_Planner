@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import sqlite3
+import threading
 import zipfile
 from pathlib import Path
 from typing import Optional, TypedDict
@@ -66,6 +67,7 @@ retriever = None
 llm = None
 student_graph = None
 initialisation_error = None
+initialisation_status = "starting"
 
 def extract_archive_if_needed():
     required = [STUDENTS_PATH, MODEL_PATH, DB_PATH, CHROMA_PATH]
@@ -151,7 +153,8 @@ If information is missing, ask for it instead of inventing details.""")
     return {"monitoring_report": report}
 
 def initialise():
-    global students, risk_model, retriever, llm, student_graph, initialisation_error
+    global students, risk_model, retriever, llm, student_graph, initialisation_error, initialisation_status
+    initialisation_status = "initialising"
     try:
         api_key = os.getenv("GOOGLE_API_KEY")
         if not api_key:
@@ -189,13 +192,17 @@ def initialise():
         graph.add_edge("monitoring", END)
         student_graph = graph.compile()
         initialisation_error = None
+        initialisation_status = "ready"
     except Exception as exc:
         student_graph = None
         initialisation_error = f"{type(exc).__name__}: {exc}"
+        initialisation_status = "failed"
 
 @app.on_event("startup")
 def on_startup():
-    initialise()
+    # Do not block Uvicorn's startup while downloading/loading sentence-transformers.
+    # Render can detect the listening port immediately; /health reports readiness separately.
+    threading.Thread(target=initialise, name="planner-initialiser", daemon=True).start()
 
 @app.get("/")
 def root():
@@ -204,7 +211,7 @@ def root():
 @app.get("/health")
 def health():
     return {
-        "status": "ok" if student_graph is not None else "not_ready",
+        "status": initialisation_status,
         "graph_ready": student_graph is not None,
         "student_count": 0 if students is None else len(students),
         "error": initialisation_error
@@ -213,13 +220,13 @@ def health():
 @app.get("/students")
 def list_students():
     if students is None:
-        raise HTTPException(503, detail=initialisation_error or "Backend not initialised")
+        raise HTTPException(503, detail=initialisation_error or f"Backend {initialisation_status}; try again when /health reports ready.")
     return {"students": students.student_id.astype(str).tolist()}
 
 @app.post("/run")
 def run_agents(request: RunRequest):
     if student_graph is None:
-        raise HTTPException(503, detail=initialisation_error or "Backend not initialised")
+        raise HTTPException(503, detail=initialisation_error or f"Backend {initialisation_status}; try again when /health reports ready.")
     try:
         profile = profile_for(request.student_id)
         # Keep notebook agent functions unchanged; apply the UI's optional hour override

@@ -11,6 +11,6 @@ services:
       - key: GOOGLE_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-flash-lite-latest
+        value: gemini-2.5-flash
       - key: ALLOWED_ORIGINS
         value: https://venkatachandrasekharsaladi.github.io

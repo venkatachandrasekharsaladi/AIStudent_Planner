@@ -1,13 +1,19 @@
 # Backend data artefacts
 
-Place the artefacts exported from the existing Google Colab notebook in this directory:
+Upload the exported ZIP from the Colab notebook to this directory with this exact filename:
 
+`ai_student_planner.zip`
+
+GitHub path: `backend/data/ai_student_planner.zip`
+
+The archive must contain these top-level items:
 - `student_data.csv`
 - `risk_model.joblib`
+- `student_planner.db`
 - `chroma_db/`
 
-The Chroma directory must contain the persisted `student_learning_resources` collection created with `sentence-transformers/all-MiniLM-L6-v2`.
+The FastAPI service extracts and validates this archive at startup. It checks the CSV feature columns, loads the saved Random Forest model, opens the Chroma collection `student_learning_resources`, and uses the existing SQLite progress log.
 
-Do not add API keys or private student data to this repository. The current notebook generates synthetic demonstration records; label them as synthetic in any demo or report.
+The archive contains synthetic demonstration student records. Do not upload real student personal data to this public repository. Do not include API keys or other secrets in the ZIP.
 
-The backend will report `not_ready` on `/health` until these files and the backend-host `GOOGLE_API_KEY` secret are available.
+The Gemini API key must be added only as the Render environment secret `GOOGLE_API_KEY`.

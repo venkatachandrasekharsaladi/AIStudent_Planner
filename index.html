@@ -77,10 +77,9 @@ $("run").addEventListener("click",async()=>{
  $("run").disabled=true;$("workflowState").textContent="Running";showError("runError","");
  ["a1","a2","a3","a4"].forEach(id=>$(id).textContent="Running…");
  try{
-  const h=await fetch(API+"/health",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Health check HTTP "+r.status);return r.json()});
-  if(!h.graph_ready||h.status!=="ready")throw new Error("Render graph is not ready: "+(h.stage||h.status)+" "+(h.error||""));
   const response=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_id:$("studentId").value.trim(),question:$("question").value,progress_update:$("progress").value,available_hours_per_week:Number($("hours").value)})});
-  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Agent API returned HTTP "+response.status);
+  const data=await response.json().catch(()=>({detail:"Render returned a non-JSON response (HTTP "+response.status+")"}));
+  if(!response.ok)throw new Error(data.detail||"Agent API returned HTTP "+response.status);
   $("grade").textContent=data.student_profile?.previous_grade??"—";$("attendance").textContent=data.student_profile?.attendance??"—";$("studyHours").textContent=data.student_profile?.study_hours_per_week??"—";
   const risk=Number(data.risk_probability);$("risk").textContent=Number.isFinite(risk)?(risk<=1?(risk*100).toFixed(1):risk.toFixed(1))+"%":"—";
   display("performance",data.performance_report);display("plan",data.study_plan);display("retrieved",data.retrieved_context);display("learning",data.learning_answer);display("monitoring",data.monitoring_report);

@@ -16,8 +16,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_chroma import Chroma
-from langchain_community.embeddings import HuggingFaceEmbeddings
+import chromadb
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 from langgraph.graph import StateGraph, START, END
 
 BASE_DIR = Path(os.getenv("PLANNER_DATA_DIR", Path(__file__).resolve().parent / "data"))
@@ -64,6 +65,9 @@ app.add_middleware(
 students = None
 risk_model = None
 retriever = None
+rag_documents = []
+rag_vectorizer = None
+rag_matrix = None
 llm = None
 student_graph = None
 initialisation_error = None
@@ -111,7 +115,12 @@ def profile_for(student_id: str) -> dict:
     return row.iloc[0].to_dict()
 
 def rag_search(query: str) -> str:
-    return "\n\n".join(doc.page_content for doc in retriever.invoke(query))
+    if not rag_documents or rag_vectorizer is None or rag_matrix is None:
+        raise RuntimeError("Learning knowledge base is not ready.")
+    query_vector = rag_vectorizer.transform([query])
+    scores = cosine_similarity(query_vector, rag_matrix).ravel()
+    best = scores.argsort()[::-1][:3]
+    return "\n\n".join(rag_documents[i] for i in best if scores[i] > 0) or rag_documents[0]
 
 # Agent implementations are kept faithful to notebook cells 9, 12, 14 and 16.
 def performance_agent(state: StudentState):
@@ -153,7 +162,7 @@ If information is missing, ask for it instead of inventing details.""")
     return {"monitoring_report": report}
 
 def initialise():
-    global students, risk_model, retriever, llm, student_graph, initialisation_error, initialisation_status
+    global students, risk_model, retriever, rag_documents, rag_vectorizer, rag_matrix, llm, student_graph, initialisation_error, initialisation_status
     initialisation_status = "initialising"
     try:
         api_key = os.getenv("GOOGLE_API_KEY")
@@ -167,15 +176,15 @@ def initialise():
         risk_model = joblib.load(MODEL_PATH)
         if getattr(risk_model, "n_features_in_", None) != len(FEATURES):
             raise RuntimeError("Loaded model does not have the expected 10 input features.")
-        embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-        vectorstore = Chroma(
-            persist_directory=str(CHROMA_PATH),
-            collection_name=COLLECTION,
-            embedding_function=embeddings
-        )
-        if vectorstore._collection.count() == 0:
+        chroma_client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+        collection = chroma_client.get_collection(name=COLLECTION)
+        stored = collection.get(include=["documents"])
+        rag_documents = [doc for doc in (stored.get("documents") or []) if doc]
+        if not rag_documents:
             raise RuntimeError(f"ChromaDB collection '{COLLECTION}' is empty or missing.")
-        retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
+        rag_vectorizer = TfidfVectorizer(stop_words="english")
+        rag_matrix = rag_vectorizer.fit_transform(rag_documents)
+        retriever = collection
         llm = ChatGoogleGenerativeAI(
             model=os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest"),
             google_api_key=api_key, max_retries=5, timeout=120

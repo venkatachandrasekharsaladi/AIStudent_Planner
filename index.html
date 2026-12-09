@@ -1,80 +1,96 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Student Planner | Agent Command Centre</title>
-<meta name="description" content="AI Student Performance and Study Planning System — multi-agent dashboard">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Planner | AI Command Centre</title>
+<meta name="description" content="AI Student Performance and Study Planning System">
 <style>
-:root{--bg:#080d18;--panel:#101a2b;--panel2:#142239;--line:#263650;--text:#eef4ff;--muted:#95a8c2;--cyan:#67d9e8;--blue:#7ca8ff;--green:#61d6a4;--amber:#f3bd67;--red:#ff7d88;--violet:#bba2ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#152a47 0,#080d18 45%);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:13px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#55d6e7,#728cff);display:grid;place-items:center;color:#07111e;font-weight:900;font-size:20px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.16em;font-size:10px;font-weight:800}.title{font-size:clamp(22px,3vw,31px);font-weight:800;letter-spacing:-.04em}.sub{color:var(--muted);font-size:12px}.status{border:1px solid #315b58;background:#102a2a;color:#86e7c0;padding:8px 12px;border-radius:99px;font-size:11px;font-weight:700}.hero{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px}.panel{background:linear-gradient(180deg,rgba(20,34,57,.94),rgba(13,23,40,.96));border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 15px 40px #0002}.hero h1{font-size:28px;line-height:1.15;letter-spacing:-.04em;margin:8px 0}.hero p{max-width:720px;color:var(--muted);margin:8px 0 0}.controls{display:grid;gap:10px}.label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800}input,textarea{background:#091322;border:1px solid #30445f;color:var(--text);border-radius:10px;padding:11px 12px;width:100%;outline:none}input:focus,textarea:focus{border-color:var(--cyan)}textarea{resize:vertical;min-height:76px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:800;background:linear-gradient(135deg,#61d8e7,#88a8ff);color:#07111e}.btn.secondary{background:#1b2b44;border:1px solid #344a68;color:var(--text)}.btn:disabled{opacity:.55;cursor:not-allowed}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{padding:16px 17px}.metric .value{font-size:27px;font-weight:800;letter-spacing:-.04em;margin-top:7px}.metric .hint{color:var(--muted);font-size:11px}.section-head{display:flex;justify-content:space-between;align-items:end;margin:24px 0 12px}.section-head h2{font-size:17px;margin:0;letter-spacing:-.02em}.agents{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.agent{position:relative;overflow:hidden;min-height:190px}.agent:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}.agent-top{display:flex;justify-content:space-between;align-items:center}.num{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.12em}.agent h3{font-size:15px;margin:13px 0 6px}.agent p{color:var(--muted);font-size:11px;margin:0 0 12px}.pill{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:4px 8px;font-size:10px;color:var(--muted)}.state{font-size:10px;color:var(--amber);font-weight:800}.outputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.output{min-height:150px}.output h3{margin:0 0 9px;font-size:14px}.output .body{color:#d8e4f6;white-space:pre-wrap;font-size:12px;line-height:1.65}.empty{color:#7488a4;font-style:italic}.wide{grid-column:1/-1}.trace{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.trace-step{background:#0a1525;border:1px solid var(--line);border-radius:10px;padding:11px}.trace-step strong{display:block;font-size:11px}.trace-step small{color:var(--muted)}.bar{height:5px;border-radius:9px;background:#1d2d44;overflow:hidden;margin-top:9px}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .25s}.foot{color:#71839c;font-size:10px;text-align:center;padding:22px}.config{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{border:1px solid #66532f;background:#2a2112;color:#eacb92;border-radius:12px;padding:12px;font-size:11px;margin-top:12px}.tag{font-size:10px;color:var(--cyan);font-weight:800}.output pre{white-space:pre-wrap;word-break:break-word}
-@media(max-width:900px){.hero{grid-template-columns:1fr}.agents{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.shell{padding:14px}.top{align-items:flex-start}.status{display:none}.agents,.outputs,.config{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:12px}.trace{grid-template-columns:1fr 1fr}.wide{grid-column:auto}}
-</style></head>
-<body><main class="shell">
-<header class="top"><div class="brand"><div class="logo">AI</div><div><div class="eyebrow">Academic intelligence suite</div><div class="title">Student Planner <span style="color:var(--cyan)">/ Command Centre</span></div><div class="sub">Predict · Plan · Learn · Monitor</div></div></div><div class="status">● Multi-agent interface · GitHub Pages</div></header>
-<section class="hero">
-<div class="panel"><div class="eyebrow">Personalised learning analytics</div><h1>One student. Four specialised agents.<br><span style="color:var(--cyan)">One coordinated plan.</span></h1><p>Follow the complete student-support workflow from academic risk estimation to retrieval-grounded learning support and progress review. Each agent has a dedicated output panel below.</p></div>
-<div class="panel controls"><div class="label">Student workspace</div><div class="row"><div><div class="label">Student ID</div><input id="studentId" value="S0001"></div><div><div class="label">Weekly available hours</div><input id="hours" type="number" min="1" max="80" value="10"></div></div><div><div class="label">Student question · Learning Support Agent</div><textarea id="question">I keep missing study sessions. How can I catch up without burning out?</textarea></div><div><div class="label">Progress update · Monitoring Agent</div><textarea id="progress">Initial assessment; no tasks have been marked complete yet.</textarea></div><button id="run" class="btn">▶ Run all four agents</button><div class="sub" id="runHint">Backend endpoint is pre-filled. Run the workflow when the backend health check reports ready.</div></div>
+:root{color-scheme:dark;--bg:#080d16;--panel:#111b2a;--panel2:#0d1725;--line:#26374d;--muted:#8fa2b9;--text:#edf4fb;--cyan:#62d8e6;--green:#55d6a0;--amber:#f3bf66;--red:#ff7885;--blue:#87a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#101d30 0,#080d16 42%,#080d16 100%);color:var(--text);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}.wrap{max-width:1240px;margin:auto;padding:28px 22px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--cyan),#8b9dff);color:#06121d;font-weight:900;display:grid;place-items:center}.eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);font-weight:800}.title{font-size:25px;font-weight:850;letter-spacing:-.04em}.muted{color:var(--muted)}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:11px;color:var(--muted)}.grid{display:grid;gap:14px}.hero{grid-template-columns:1.35fr .85fr}.panel{background:linear-gradient(160deg,#142238,#0e1827);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 14px 35px #0003}.hero h1{font-size:clamp(25px,4vw,38px);line-height:1.1;letter-spacing:-.045em;margin:10px 0}.hero p{color:var(--muted);max-width:650px}.statusPanel{display:flex;flex-direction:column;gap:12px}.statusLine{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}.dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px currentColor}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.dot.wait{background:var(--amber)}.statusMeta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.meta{background:#0a1422;border:1px solid var(--line);padding:10px;border-radius:10px}.meta small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}.meta strong{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:800;background:linear-gradient(135deg,var(--cyan),#8da8ff);color:#07111c;cursor:pointer}.btn.secondary{background:#1a2a40;border:1px solid #354b67;color:var(--text)}.btn:disabled{opacity:.45;cursor:not-allowed}.section{margin-top:22px}.sectionHead{display:flex;justify-content:space-between;align-items:end;margin-bottom:10px}.sectionHead h2{margin:3px 0;font-size:18px}.metrics{grid-template-columns:repeat(4,1fr)}.metric .num{font-size:26px;font-weight:850;margin-top:5px}.metric .hint{font-size:11px;color:var(--muted)}.formgrid{grid-template-columns:1fr 1fr}.field{display:grid;gap:5px}.field label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.1em;text-transform:uppercase}input,textarea{width:100%;border-radius:9px;border:1px solid #30445d;background:#081321;color:var(--text);padding:11px;font:inherit}textarea{min-height:78px;resize:vertical}.agents{grid-template-columns:repeat(4,1fr)}.agent{min-height:155px;position:relative}.agent:before{content:"";position:absolute;top:0;left:0;bottom:0;width:3px;background:var(--accent);border-radius:16px 0 0 16px}.agent h3{font-size:14px;margin:12px 0 5px}.agent p{color:var(--muted);font-size:11px;margin:0}.agentStatus{font-size:10px;font-weight:800;color:var(--muted)}.outputs{grid-template-columns:1fr 1fr}.output{min-height:130px}.output h3{font-size:13px;margin:0 0 8px}.out{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f6;font-size:12px}.placeholder{color:#788ba3;font-style:italic}.wide{grid-column:1/-1}.error{background:#2b151b;border:1px solid #65313b;color:#ffc4ca;padding:11px;border-radius:10px;font-size:12px;white-space:pre-wrap}.good{background:#10271f;border:1px solid #245d48;color:#b6f1d7;padding:11px;border-radius:10px;font-size:12px}.trace{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.trace div{background:#0a1422;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11px}.trace small{display:block;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#a9bed6;max-height:220px;overflow:auto}.foot{text-align:center;color:#70839c;font-size:10px;padding:25px 0 0}
+@media(max-width:850px){.hero{grid-template-columns:1fr}.agents{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{padding:16px 12px 35px}.top{align-items:flex-start}.title{font-size:20px}.formgrid,.outputs,.agents{grid-template-columns:1fr}.wide{grid-column:auto}.trace{grid-template-columns:1fr 1fr}.statusMeta{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="logo">AI</div><div><div class="eyebrow">Academic intelligence suite</div><div class="title">Student Planner <span style="color:var(--cyan)">Command Centre</span></div><div class="muted" style="font-size:11px">Predict · Plan · Learn · Monitor</div></div></div><span class="pill">GitHub Pages interface</span></header>
+<section class="grid hero">
+<div class="panel"><div class="eyebrow">Student support workspace</div><h1>Four agents.<br><span style="color:var(--cyan)">One connected workflow.</span></h1><p>Submit a student profile to the LangGraph API. This page independently checks Render's live health endpoint and only enables agent execution when the backend reports that its graph is ready. No simulated agent outputs are shown.</p><div class="actions"><button class="btn secondary" id="refresh">↻ Check Render status</button><a class="btn secondary" href="https://ai-student-planner-api.onrender.com/health" target="_blank" rel="noreferrer" style="text-decoration:none">Open Render health ↗</a></div></div>
+<div class="panel statusPanel"><div class="eyebrow">Live Render service status</div><div class="statusLine"><span class="dot wait" id="dot"></span><span id="statusText">Checking backend…</span></div><div class="statusMeta"><div class="meta"><small>Graph ready</small><strong id="graphReady">Checking</strong></div><div class="meta"><small>Student records</small><strong id="studentCount">—</strong></div><div class="meta"><small>Startup stage</small><strong id="stage">—</strong></div><div class="meta"><small>Gemini model</small><strong id="model">—</strong></div></div><div class="muted" id="lastChecked" style="font-size:10px">Status refreshes every 20 seconds.</div><div id="healthError" class="error" hidden></div></div>
 </section>
-<section class="metrics">
-<div class="panel metric"><div class="label">Previous grade</div><div class="value" id="grade">—</div><div class="hint">Student profile</div></div>
-<div class="panel metric"><div class="label">Attendance</div><div class="value" id="attendance">—</div><div class="hint">Engagement indicator</div></div>
-<div class="panel metric"><div class="label">Risk probability</div><div class="value" id="risk">—</div><div class="hint">Random Forest estimate</div></div>
-<div class="panel metric"><div class="label">Study hours / week</div><div class="value" id="studyHours">—</div><div class="hint">Recorded study time</div></div>
+<section class="grid metrics section">
+<div class="panel metric"><div class="eyebrow">Student grade</div><div class="num" id="grade">—</div><div class="hint">Loaded from selected profile</div></div>
+<div class="panel metric"><div class="eyebrow">Attendance</div><div class="num" id="attendance">—</div><div class="hint">Engagement indicator</div></div>
+<div class="panel metric"><div class="eyebrow">Risk probability</div><div class="num" id="risk">—</div><div class="hint">Random Forest prediction</div></div>
+<div class="panel metric"><div class="eyebrow">Study hours / week</div><div class="num" id="studyHours">—</div><div class="hint">Recorded weekly study time</div></div>
 </section>
-<div class="section-head"><div><div class="eyebrow">Orchestration layer</div><h2>Four-agent workflow</h2></div><span class="pill" id="workflowStatus">Awaiting execution</span></div>
-<section class="agents">
-<article class="panel agent" style="--accent:var(--blue)"><div class="agent-top"><span class="num">AGENT 01</span><span class="state" id="s1">○ Waiting</span></div><h3>Performance Analysis</h3><p>Random Forest risk scoring + Gemini interpretation of strengths, concerns and intervention priorities.</p><span class="pill">ML prediction · Risk explanation</span></article>
-<article class="panel agent" style="--accent:var(--green)"><div class="agent-top"><span class="num">AGENT 02</span><span class="state" id="s2">○ Waiting</span></div><h3>Study Planning</h3><p>Converts student profile and performance findings into a realistic seven-day plan.</p><span class="pill">Prioritisation · Weekly schedule</span></article>
-<article class="panel agent" style="--accent:var(--amber)"><div class="agent-top"><span class="num">AGENT 03</span><span class="state" id="s3">○ Waiting</span></div><h3>Learning Support · RAG</h3><p>Retrieves relevant learning notes from ChromaDB and uses Gemini to answer the student question.</p><span class="pill">ChromaDB · Embeddings · Gemini</span></article>
-<article class="panel agent" style="--accent:var(--violet)"><div class="agent-top"><span class="num">AGENT 04</span><span class="state" id="s4">○ Waiting</span></div><h3>Progress Monitoring</h3><p>Reviews progress against the generated plan, identifying completed work, gaps and adjustments.</p><span class="pill">Progress review · Plan adjustment</span></article>
-</section>
-<div class="section-head"><div><div class="eyebrow">Agent result stream</div><h2>Complete workflow outputs</h2></div><span class="tag">LIVE RESPONSE PANELS</span></div>
-<section class="outputs">
-<div class="panel output"><h3>01 · Performance Analysis</h3><div class="body empty" id="performance">The agent's analysis will appear here after execution.</div></div>
-<div class="panel output"><h3>02 · Personalised Study Plan</h3><div class="body empty" id="plan">The seven-day plan will appear here after execution.</div></div>
-<div class="panel output"><h3>03 · Retrieved Knowledge · ChromaDB</h3><div class="body empty" id="retrieved">Retrieved source chunks will appear here after execution.</div></div>
-<div class="panel output"><h3>03 · Learning Support Answer</h3><div class="body empty" id="learning">The grounded learning answer will appear here after execution.</div></div>
-<div class="panel output wide"><h3>04 · Progress Monitoring Report</h3><div class="body empty" id="monitoring">The progress review and suggested adjustments will appear here after execution.</div></div>
-<div class="panel output wide"><h3>Execution trace</h3><div class="trace"><div class="trace-step"><strong>01 · Performance</strong><small>Profile → risk model → analysis</small><div class="bar"><span id="b1"></span></div></div><div class="trace-step"><strong>02 · Planning</strong><small>Analysis → 7-day plan</small><div class="bar"><span id="b2"></span></div></div><div class="trace-step"><strong>03 · Learning / RAG</strong><small>Question → retrieval → answer</small><div class="bar"><span id="b3"></span></div></div><div class="trace-step"><strong>04 · Monitoring</strong><small>Progress → review → adjustments</small><div class="bar"><span id="b4"></span></div></div></div><div class="sub" id="traceText" style="margin-top:12px">No workflow has been run yet.</div></div>
-</section>
-<div class="section-head"><div><div class="eyebrow">Connection settings</div><h2>Backend connection</h2></div><span class="pill">Python API required for live agents</span></div>
-<section class="panel"><div class="config"><div><div class="label">LangGraph backend URL</div><input id="apiUrl" value="https://ai-student-planner-api.onrender.com/run" placeholder="https://your-backend.example.com/run"></div><div><div class="label">Optional bearer token</div><input id="apiToken" type="password" placeholder="Leave blank if not required"></div></div><div class="notice"><strong>Hosting boundary:</strong> GitHub Pages serves this static interface only. The real Random Forest model, LangGraph graph, ChromaDB and Gemini calls must run on your Python backend. The endpoint should accept JSON fields <code>student_id</code>, <code>question</code>, <code>progress_update</code> and <code>available_hours_per_week</code>, then return the agent outputs. Do not put a Gemini API key in this page.</div></section>
-<footer class="foot">AI Student Performance & Study Planning System · Static GitHub Pages front end · Synthetic demonstration profile unless connected to the backend</footer>
+<section class="panel section"><div class="sectionHead"><div><div class="eyebrow">Input</div><h2>Student workspace</h2></div><span class="pill">Synthetic demonstration dataset</span></div>
+<div class="grid formgrid"><div class="field"><label for="studentId">Student ID</label><input id="studentId" value="S0001"></div><div class="field"><label for="hours">Available study hours per week</label><input id="hours" type="number" min="1" max="80" value="10"></div><div class="field"><label for="question">Question for learning support</label><textarea id="question">I keep missing study sessions. How can I catch up without burning out?</textarea></div><div class="field"><label for="progress">Progress update for monitoring</label><textarea id="progress">Initial assessment; no tasks have been marked complete yet.</textarea></div></div>
+<div class="actions" style="margin-top:12px"><button class="btn" id="run" disabled>Run four-agent workflow</button><span class="muted" id="runHint" style="font-size:11px">Waiting for Render backend to become ready.</span></div><div id="runError" class="error" hidden style="margin-top:12px"></div></section>
+<section class="section"><div class="sectionHead"><div><div class="eyebrow">Orchestration</div><h2>Agent execution status</h2></div><span class="pill" id="workflowState">Not started</span></div>
+<div class="grid agents">
+<article class="panel agent" style="--accent:var(--blue)"><div class="eyebrow">Agent 01</div><h3>Performance Analysis</h3><p>Random Forest risk estimate and Gemini interpretation of academic strengths and concerns.</p><div class="agentStatus" id="a1">Waiting</div></article>
+<article class="panel agent" style="--accent:var(--green)"><div class="eyebrow">Agent 02</div><h3>Study Planning</h3><p>Personalised seven-day study schedule based on profile, priorities and available hours.</p><div class="agentStatus" id="a2">Waiting</div></article>
+<article class="panel agent" style="--accent:var(--amber)"><div class="eyebrow">Agent 03</div><h3>Learning Support · RAG</h3><p>ChromaDB retrieval followed by a Gemini answer grounded in retrieved study resources.</p><div class="agentStatus" id="a3">Waiting</div></article>
+<article class="panel agent" style="--accent:#b9a1ff"><div class="eyebrow">Agent 04</div><h3>Progress Monitoring</h3><p>Reviews the supplied progress update against the generated plan and suggests adjustments.</p><div class="agentStatus" id="a4">Waiting</div></article>
+</div></section>
+<section class="section"><div class="sectionHead"><div><div class="eyebrow">Output</div><h2>Agent results</h2></div><span class="pill">Only actual backend response</span></div>
+<div class="grid outputs">
+<div class="panel output"><h3>01 · Performance analysis</h3><div class="out placeholder" id="performance">No result yet.</div></div>
+<div class="panel output"><h3>02 · Personalised study plan</h3><div class="out placeholder" id="plan">No result yet.</div></div>
+<div class="panel output"><h3>03 · Retrieved knowledge · ChromaDB</h3><div class="out placeholder" id="retrieved">No result yet.</div></div>
+<div class="panel output"><h3>03 · Learning support answer</h3><div class="out placeholder" id="learning">No result yet.</div></div>
+<div class="panel output wide"><h3>04 · Progress monitoring report</h3><div class="out placeholder" id="monitoring">No result yet.</div></div>
+<div class="panel output wide"><h3>Execution trace</h3><div class="trace"><div>01 · Performance<small>Profile → risk model → analysis</small></div><div>02 · Planning<small>Analysis → weekly plan</small></div><div>03 · Learning / RAG<small>Query → retrieval → answer</small></div><div>04 · Monitoring<small>Progress → review</small></div></div><pre id="raw">No workflow response received.</pre></div>
+</div></section>
+<footer class="foot">AI Student Performance & Study Planning System · Frontend hosted on GitHub Pages · ML and LLM execution hosted separately on Render</footer>
 </main>
 <script>
+const API="https://ai-student-planner-api.onrender.com";
 const $=id=>document.getElementById(id);
-function text(id,value){const el=$(id);el.textContent=value??"No output returned for this field.";el.classList.toggle("empty",!value)}
-function setAgent(i,state){$("s"+i).textContent=state;$("b"+i).style.width=state.includes("Complete")?"100%":state.includes("Running")?"65%":"0%"}
-function pick(obj,keys){for(const k of keys){if(obj&&obj[k]!==undefined&&obj[k]!==null)return obj[k]}return ""}
-function showProfile(p){$("grade").textContent=p.previous_grade!==undefined?p.previous_grade+"%":"—";$("attendance").textContent=p.attendance!==undefined?p.attendance+"%":"—";$("studyHours").textContent=p.study_hours_per_week!==undefined?p.study_hours_per_week:"—"}
-function unwrap(data){return data?.output||data?.result||data?.data||data}
-$("run").addEventListener("click",async()=>{
- const url=(new URLSearchParams(location.search).get("api") || $("apiUrl").value.trim()).replace(/\/$/,"");
- if(!url){$("workflowStatus").textContent="Backend not connected";$("runHint").textContent="Backend URL is missing. No fake agent results are generated.";return}
- $("run").disabled=true;$("run").textContent="Running workflow…";$("workflowStatus").textContent="Execution in progress";$("traceText").textContent="Sending student input to the LangGraph backend…";
- [1,2,3,4].forEach(i=>setAgent(i,"◷ Running"));
+let ready=false;
+function setHealth(state,label){$("dot").className="dot "+state;$("statusText").textContent=label}
+function showError(id,msg){$(id).hidden=!msg;$(id).textContent=msg||""}
+function display(id,value){const el=$(id);if(value===undefined||value===null||value===""){el.textContent="No output returned.";el.classList.add("placeholder")}else{el.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);el.classList.remove("placeholder")}}
+async function checkHealth(){
+ $("refresh").disabled=true;$("run").disabled=true;ready=false;
  try{
-  const base=url.endsWith("/run")?url.slice(0,-4):url;
-  const healthResponse=await fetch(base+"/health",{method:"GET"});
-  if(!healthResponse.ok)throw new Error("Backend health check failed (HTTP "+healthResponse.status+").");
-  const health=await healthResponse.json();
-  if(!health.graph_ready)throw new Error("Backend is not ready yet. Stage: "+(health.stage||health.status)+". "+(health.error||"Wait for Render startup, then retry."));
-  const headers={"Content-Type":"application/json"};if($("apiToken").value.trim())headers.Authorization="Bearer "+$("apiToken").value.trim();
-  const response=await fetch(base+"/run",{method:"POST",headers,body:JSON.stringify({student_id:$("studentId").value.trim(),question:$("question").value,progress_update:$("progress").value,available_hours_per_week:Number($("hours").value)})});
-  if(!response.ok)throw new Error("Backend returned HTTP "+response.status+" — check endpoint, CORS and server logs.");
-  const raw=await response.json();const d=unwrap(raw);
-  showProfile(d.student_profile||d.profile||{});
-  const perf=pick(d,["performance_report","performance_analysis"]);
-  const risk=pick(d,["risk_probability","risk_score"]);
-  const plan=pick(d,["study_plan","planning_report"]);
-  const context=pick(d,["retrieved_context","rag_context","retrieved_documents"]);
-  const answer=pick(d,["learning_answer","learning_support"]);
-  const monitor=pick(d,["monitoring_report","progress_monitoring"]);
-  text("performance",perf);$("risk").textContent=risk!==""?(Number(risk)<=1?(Number(risk)*100).toFixed(1)+"%":risk+"%"):"—";
-  text("plan",plan);text("retrieved",Array.isArray(context)?context.join("\n\n"):context);text("learning",answer);text("monitoring",monitor);
-  [1,2,3,4].forEach(i=>setAgent(i,"✓ Complete"));$("workflowStatus").textContent="Workflow completed";const statuses=d.agent_status||{};[["s1","performance"],["s2","planning"],["s3","learning"],["s4","monitoring"]].forEach(([id,key])=>{if(statuses[key]===false){$(id).textContent="! No output";}});$("traceText").textContent="Backend response received. Agent status is taken from the backend response.";
- }catch(err){$("workflowStatus").textContent="Execution failed";$("traceText").textContent=err.message;[1,2,3,4].forEach(i=>setAgent(i,"! Check connection"));}
- finally{$("run").disabled=false;$("run").textContent="▶ Run all four agents";}
+  const r=await fetch(API+"/health",{cache:"no-store"});
+  if(!r.ok)throw new Error("Render health returned HTTP "+r.status);
+  const h=await r.json();
+  $("graphReady").textContent=h.graph_ready?"YES":"NO";
+  $("studentCount").textContent=h.student_count??"—";
+  $("stage").textContent=h.stage??h.status??"—";
+  $("model").textContent=h.model??"—";
+  showError("healthError",h.error||"");
+  ready=h.graph_ready===true && h.status==="ready";
+  if(ready){setHealth("ok","Backend online · agents ready");$("runHint").textContent="Backend ready. You can submit the student workflow."}
+  else{setHealth("wait","Render online · graph not ready");$("runHint").textContent="The website is online, but Render has not initialised the agent graph. Agent execution is disabled."}
+ }catch(e){
+  $("graphReady").textContent="Unavailable";$("studentCount").textContent="—";$("stage").textContent="Health check failed";$("model").textContent="—";
+  setHealth("bad","Backend unavailable");showError("healthError",e.message+" — The static GitHub Pages interface remains available.");
+  $("runHint").textContent="Cannot reach Render. Check the Render service and its logs.";
+ }
+ $("lastChecked").textContent="Last checked: "+new Date().toLocaleTimeString();
+ $("run").disabled=!ready;$("refresh").disabled=false;
+}
+$("refresh").addEventListener("click",checkHealth);
+$("run").addEventListener("click",async()=>{
+ $("run").disabled=true;$("workflowState").textContent="Running";showError("runError","");
+ ["a1","a2","a3","a4"].forEach(id=>$(id).textContent="Running…");
+ try{
+  const h=await fetch(API+"/health",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Health check HTTP "+r.status);return r.json()});
+  if(!h.graph_ready||h.status!=="ready")throw new Error("Render graph is not ready: "+(h.stage||h.status)+" "+(h.error||""));
+  const response=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_id:$("studentId").value.trim(),question:$("question").value,progress_update:$("progress").value,available_hours_per_week:Number($("hours").value)})});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Agent API returned HTTP "+response.status);
+  $("grade").textContent=data.student_profile?.previous_grade??"—";$("attendance").textContent=data.student_profile?.attendance??"—";$("studyHours").textContent=data.student_profile?.study_hours_per_week??"—";
+  const risk=Number(data.risk_probability);$("risk").textContent=Number.isFinite(risk)?(risk<=1?(risk*100).toFixed(1):risk.toFixed(1))+"%":"—";
+  display("performance",data.performance_report);display("plan",data.study_plan);display("retrieved",data.retrieved_context);display("learning",data.learning_answer);display("monitoring",data.monitoring_report);
+  const st=data.agent_status||{};const keys=["performance","planning","learning","monitoring"];keys.forEach((k,i)=>$(["a1","a2","a3","a4"][i]).textContent=st[k]?"✓ Complete":"No output");
+  if(keys.some(k=>st[k]!==true))throw new Error("Response received, but one or more agent outputs are missing. Check the raw response.");
+  $("workflowState").textContent="All four agents completed";$("raw").textContent=JSON.stringify(data,null,2);
+ }catch(e){
+  $("workflowState").textContent="Execution failed";showError("runError",e.message);
+  ["a1","a2","a3","a4"].forEach(id=>$(id).textContent="Not confirmed");
+ }finally{await checkHealth()}
 });
+checkHealth();setInterval(checkHealth,20000);
 </script></body></html>

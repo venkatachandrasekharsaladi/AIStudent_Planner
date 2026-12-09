@@ -72,6 +72,7 @@ llm = None
 student_graph = None
 initialisation_error = None
 initialisation_status = "starting"
+initialisation_stage = "Waiting for startup"
 
 def extract_archive_if_needed():
     required = [STUDENTS_PATH, MODEL_PATH, DB_PATH, CHROMA_PATH]
@@ -162,33 +163,40 @@ If information is missing, ask for it instead of inventing details.""")
     return {"monitoring_report": report}
 
 def initialise():
-    global students, risk_model, retriever, rag_documents, rag_vectorizer, rag_matrix, llm, student_graph, initialisation_error, initialisation_status
+    global students, risk_model, retriever, rag_documents, rag_vectorizer, rag_matrix, llm, student_graph, initialisation_error, initialisation_status, initialisation_stage
     initialisation_status = "initialising"
+    initialisation_stage = "Checking API key and extracting artefacts"
     try:
         api_key = os.getenv("GOOGLE_API_KEY")
         if not api_key:
             raise RuntimeError("GOOGLE_API_KEY is not configured as a backend secret.")
         extract_archive_if_needed()
         students = pd.read_csv(STUDENTS_PATH)
+        initialisation_stage = "Loading trained Random Forest model"
         missing_columns = [c for c in ["student_id", *FEATURES] if c not in students.columns]
         if missing_columns:
             raise RuntimeError("CSV missing required columns: " + ", ".join(missing_columns))
         risk_model = joblib.load(MODEL_PATH)
+        initialisation_stage = "Opening ChromaDB learning collection"
         if getattr(risk_model, "n_features_in_", None) != len(FEATURES):
             raise RuntimeError("Loaded model does not have the expected 10 input features.")
         chroma_client = chromadb.PersistentClient(path=str(CHROMA_PATH))
         collection = chroma_client.get_collection(name=COLLECTION)
+        initialisation_stage = "Reading ChromaDB learning documents"
         stored = collection.get(include=["documents"])
         rag_documents = [doc for doc in (stored.get("documents") or []) if doc]
         if not rag_documents:
             raise RuntimeError(f"ChromaDB collection '{COLLECTION}' is empty or missing.")
+        initialisation_stage = f"Preparing retrieval index ({len(rag_documents)} documents)"
         rag_vectorizer = TfidfVectorizer(stop_words="english")
         rag_matrix = rag_vectorizer.fit_transform(rag_documents)
         retriever = collection
+        initialisation_stage = "Initialising Gemini client"
         llm = ChatGoogleGenerativeAI(
             model=os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest"),
             google_api_key=api_key, max_retries=5, timeout=120
         )
+        initialisation_stage = "Compiling four-agent LangGraph workflow"
         graph = StateGraph(StudentState)
         graph.add_node("performance", performance_agent)
         graph.add_node("planning", planning_agent)
@@ -202,10 +210,12 @@ def initialise():
         student_graph = graph.compile()
         initialisation_error = None
         initialisation_status = "ready"
+        initialisation_stage = "All four agents ready"
     except Exception as exc:
         student_graph = None
         initialisation_error = f"{type(exc).__name__}: {exc}"
         initialisation_status = "failed"
+        initialisation_stage = "Initialisation failed"
 
 @app.on_event("startup")
 def on_startup():
@@ -223,7 +233,8 @@ def health():
         "status": initialisation_status,
         "graph_ready": student_graph is not None,
         "student_count": 0 if students is None else len(students),
-        "error": initialisation_error
+        "error": initialisation_error,
+        "stage": initialisation_stage
     }
 
 @app.get("/students")

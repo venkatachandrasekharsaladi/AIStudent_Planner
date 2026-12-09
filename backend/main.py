@@ -162,60 +162,122 @@ Summarise completed and outstanding work and recommend adjustments.
 If information is missing, ask for it instead of inventing details.""")
     return {"monitoring_report": report}
 
+# Compile the graph immediately. Graph construction has no model, disk or network dependency.
+def build_graph():
+    graph = StateGraph(StudentState)
+    graph.add_node("performance", performance_agent)
+    graph.add_node("planning", planning_agent)
+    graph.add_node("learning", learning_agent)
+    graph.add_node("monitoring", monitoring_agent)
+    graph.add_edge(START, "performance")
+    graph.add_edge("performance", "planning")
+    graph.add_edge("planning", "learning")
+    graph.add_edge("learning", "monitoring")
+    graph.add_edge("monitoring", END)
+    return graph.compile()
+
+try:
+    student_graph = build_graph()
+    component_status = {
+        "graph": {"ready": True, "error": None},
+        "random_forest": {"ready": False, "error": None},
+        "chromadb": {"ready": False, "error": None},
+        "gemini": {"ready": False, "error": None},
+        "students": {"ready": False, "error": None},
+    }
+except Exception as exc:
+    student_graph = None
+    component_status = {
+        "graph": {"ready": False, "error": f"{type(exc).__name__}: {exc}"},
+        "random_forest": {"ready": False, "error": None},
+        "chromadb": {"ready": False, "error": None},
+        "gemini": {"ready": False, "error": None},
+        "students": {"ready": False, "error": None},
+    }
+
+initialisation_error = None
+initialisation_status = "initialising"
+initialisation_stage = "Graph compiled; loading runtime components"
+init_lock = threading.Lock()
+
 def initialise():
-    global students, risk_model, retriever, rag_documents, rag_vectorizer, rag_matrix, llm, student_graph, initialisation_error, initialisation_status, initialisation_stage
-    initialisation_status = "initialising"
-    initialisation_stage = "Checking API key and extracting artefacts"
+    global students, risk_model, retriever, rag_documents, rag_vectorizer, rag_matrix, llm
+    global initialisation_error, initialisation_status, initialisation_stage
+
+    if not init_lock.acquire(blocking=False):
+        return
     try:
-        api_key = os.getenv("GOOGLE_API_KEY")
-        if not api_key:
-            raise RuntimeError("GOOGLE_API_KEY is not configured as a backend secret.")
-        extract_archive_if_needed()
-        students = pd.read_csv(STUDENTS_PATH)
-        initialisation_stage = "Loading trained Random Forest model"
-        missing_columns = [c for c in ["student_id", *FEATURES] if c not in students.columns]
-        if missing_columns:
-            raise RuntimeError("CSV missing required columns: " + ", ".join(missing_columns))
-        risk_model = joblib.load(MODEL_PATH)
-        initialisation_stage = "Opening ChromaDB learning collection"
-        if getattr(risk_model, "n_features_in_", None) != len(FEATURES):
-            raise RuntimeError("Loaded model does not have the expected 10 input features.")
-        chroma_client = chromadb.PersistentClient(path=str(CHROMA_PATH))
-        collection = chroma_client.get_collection(name=COLLECTION)
-        initialisation_stage = "Reading ChromaDB learning documents"
-        stored = collection.get(include=["documents"])
-        rag_documents = [doc for doc in (stored.get("documents") or []) if doc]
-        if not rag_documents:
-            raise RuntimeError(f"ChromaDB collection '{COLLECTION}' is empty or missing.")
-        initialisation_stage = f"Preparing retrieval index ({len(rag_documents)} documents)"
-        rag_vectorizer = TfidfVectorizer(stop_words="english")
-        rag_matrix = rag_vectorizer.fit_transform(rag_documents)
-        retriever = collection
-        initialisation_stage = "Preparing Gemini client (API calls happen only when an agent runs)"
-        llm = ChatGoogleGenerativeAI(
-            model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
-            google_api_key=api_key, max_retries=2, timeout=90
-        )
-        initialisation_stage = "Compiling four-agent LangGraph workflow"
-        graph = StateGraph(StudentState)
-        graph.add_node("performance", performance_agent)
-        graph.add_node("planning", planning_agent)
-        graph.add_node("learning", learning_agent)
-        graph.add_node("monitoring", monitoring_agent)
-        graph.add_edge(START, "performance")
-        graph.add_edge("performance", "planning")
-        graph.add_edge("planning", "learning")
-        graph.add_edge("learning", "monitoring")
-        graph.add_edge("monitoring", END)
-        student_graph = graph.compile()
-        initialisation_error = None
-        initialisation_status = "ready"
-        initialisation_stage = "All four agents ready"
-    except Exception as exc:
-        student_graph = None
-        initialisation_error = f"{type(exc).__name__}: {exc}"
-        initialisation_status = "failed"
-        initialisation_stage = "Initialisation failed"
+        initialisation_status = "initialising"
+        # Each component is loaded independently so one failure does not hide the others.
+        try:
+            extract_archive_if_needed()
+        except Exception as exc:
+            for name in ("students", "random_forest", "chromadb"):
+                component_status[name] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+        else:
+            try:
+                initialisation_stage = "Loading student dataset"
+                loaded_students = pd.read_csv(STUDENTS_PATH)
+                missing = [c for c in ["student_id", *FEATURES] if c not in loaded_students.columns]
+                if missing:
+                    raise RuntimeError("CSV missing required columns: " + ", ".join(missing))
+                students = loaded_students
+                component_status["students"] = {"ready": True, "error": None}
+            except Exception as exc:
+                component_status["students"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+
+            try:
+                initialisation_stage = "Loading Random Forest model"
+                loaded_model = joblib.load(MODEL_PATH)
+                if getattr(loaded_model, "n_features_in_", None) != len(FEATURES):
+                    raise RuntimeError(f"Model expects {getattr(loaded_model, 'n_features_in_', 'unknown')} features; API supplies {len(FEATURES)}.")
+                risk_model = loaded_model
+                component_status["random_forest"] = {"ready": True, "error": None}
+            except Exception as exc:
+                component_status["random_forest"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+
+            try:
+                initialisation_stage = "Loading ChromaDB collection and retrieval index"
+                client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+                collection = client.get_collection(name=COLLECTION)
+                stored = collection.get(include=["documents"])
+                docs = [doc for doc in (stored.get("documents") or []) if doc]
+                if not docs:
+                    raise RuntimeError(f"ChromaDB collection '{COLLECTION}' is empty.")
+                vectorizer = TfidfVectorizer(stop_words="english")
+                matrix = vectorizer.fit_transform(docs)
+                rag_documents, rag_vectorizer, rag_matrix, retriever = docs, vectorizer, matrix, collection
+                component_status["chromadb"] = {"ready": True, "error": None, "document_count": len(docs)}
+            except Exception as exc:
+                component_status["chromadb"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+
+        try:
+            initialisation_stage = "Initialising Gemini client"
+            api_key = os.getenv("GOOGLE_API_KEY")
+            if not api_key:
+                raise RuntimeError("GOOGLE_API_KEY is missing from Render environment variables.")
+            llm = ChatGoogleGenerativeAI(
+                model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                google_api_key=api_key, max_retries=2, timeout=90
+            )
+            component_status["gemini"] = {"ready": True, "error": None}
+        except Exception as exc:
+            component_status["gemini"] = {"ready": False, "error": f"{type(exc).__name__}: {exc}"}
+
+        required = ("graph", "students", "random_forest", "chromadb", "gemini")
+        failed = [name for name in required if not component_status[name]["ready"]]
+        if failed:
+            initialisation_status = "degraded"
+            initialisation_error = "; ".join(
+                f"{name}: {component_status[name]['error'] or 'not ready'}" for name in failed
+            )
+            initialisation_stage = "Unavailable components: " + ", ".join(failed)
+        else:
+            initialisation_status = "ready"
+            initialisation_error = None
+            initialisation_stage = "All four agents and their dependencies are ready"
+    finally:
+        init_lock.release()
 
 @app.on_event("startup")
 def on_startup():
@@ -232,6 +294,7 @@ def health():
     return {
         "status": initialisation_status,
         "graph_ready": student_graph is not None,
+        "components": component_status,
         "student_count": 0 if students is None else len(students),
         "error": initialisation_error,
         "stage": initialisation_stage,
@@ -240,14 +303,16 @@ def health():
 
 @app.get("/students")
 def list_students():
-    if students is None:
-        raise HTTPException(503, detail=initialisation_error or f"Backend {initialisation_status}; try again when /health reports ready.")
+    if not component_status["students"]["ready"]:
+        raise HTTPException(503, detail={"message": "Student dataset is not ready.", "component": component_status["students"]})
     return {"students": students.student_id.astype(str).tolist()}
 
 @app.post("/run")
 def run_agents(request: RunRequest):
-    if student_graph is None:
-        raise HTTPException(503, detail=initialisation_error or f"Backend {initialisation_status}; try again when /health reports ready.")
+    required = ("graph", "students", "random_forest", "chromadb", "gemini")
+    unavailable = {name: component_status[name] for name in required if not component_status[name]["ready"]}
+    if unavailable:
+        raise HTTPException(503, detail={"message": "Agent workflow is not ready; see unavailable components.", "components": unavailable, "stage": initialisation_stage})
     try:
         profile = profile_for(request.student_id)
         # Keep notebook agent functions unchanged; apply the UI's optional hour override

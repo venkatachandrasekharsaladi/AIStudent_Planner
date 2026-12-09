@@ -191,10 +191,10 @@ def initialise():
         rag_vectorizer = TfidfVectorizer(stop_words="english")
         rag_matrix = rag_vectorizer.fit_transform(rag_documents)
         retriever = collection
-        initialisation_stage = "Initialising Gemini client"
+        initialisation_stage = "Preparing Gemini client (API calls happen only when an agent runs)"
         llm = ChatGoogleGenerativeAI(
-            model=os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest"),
-            google_api_key=api_key, max_retries=5, timeout=120
+            model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            google_api_key=api_key, max_retries=2, timeout=90
         )
         initialisation_stage = "Compiling four-agent LangGraph workflow"
         graph = StateGraph(StudentState)
@@ -234,7 +234,8 @@ def health():
         "graph_ready": student_graph is not None,
         "student_count": 0 if students is None else len(students),
         "error": initialisation_error,
-        "stage": initialisation_stage
+        "stage": initialisation_stage,
+        "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     }
 
 @app.get("/students")

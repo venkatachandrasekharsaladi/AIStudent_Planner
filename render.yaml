@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: ai-student-planner-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest
+      - key: ALLOWED_ORIGINS
+        value: https://venkatachandrasekharsaladi.github.io

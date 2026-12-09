@@ -1,55 +1,37 @@
-# AI Student Planner — Deployment and Integration
+# AI Student Planner — deployment
 
-This repository now contains a static GitHub Pages front end and a FastAPI backend adapter that runs the four-node LangGraph workflow.
+This repository contains a GitHub Pages dashboard and a FastAPI service running the four-agent LangGraph workflow from the Colab notebook.
 
-## GitHub Pages frontend
+## 1. Add the exported artefacts
 
-Files:
-- `index.html`: dashboard UI.
-- `.github/workflows/pages.yml`: automatic Pages deployment on push to main.
+Upload the ZIP you exported from Colab to this exact repository path:
 
-Enable Pages in Settings → Pages if it is not already enabled. Choose GitHub Actions as the build/deployment source. After the workflow completes, open:
+`backend/data/ai_student_planner.zip`
 
-https://venkatachandrasekharsaladi.github.io/AIStudent_Planner/
-
-The dashboard can receive an API URL in the backend URL field. It can also be supplied as a URL query parameter, for example:
-
-`https://venkatachandrasekharsaladi.github.io/AIStudent_Planner/?api=https%3A%2F%2FYOUR-HOST%2Frun`
-
-## Python backend
-
-Files:
-- `backend/main.py`: FastAPI wrapper around the four agent functions and LangGraph sequence.
-- `backend/requirements.txt`: backend dependencies.
-- `backend/Dockerfile`: container build.
-
-The backend expects these artefacts inside `backend/data/` (or under the directory selected by `PLANNER_DATA_DIR`):
+The ZIP must contain these top-level entries:
 - `student_data.csv`
 - `risk_model.joblib`
-- `chroma_db/` with the `student_learning_resources` collection
+- `student_planner.db`
+- `chroma_db/`
 
-Copy/export these from the output directory of the existing Colab notebook. The backend does not generate substitute artefacts. The model and vector collection must be made from the same schema/embedding setup as the notebook.
+The backend extracts and validates the archive at startup. The dataset is synthetic demonstration data; do not describe its risk predictions as clinically or institutionally validated outcomes. Do not put API keys or real student personal data in this public repository.
 
-### Environment variables on the backend host
+## 2. Deploy the backend on Render
 
-Required:
-- `GOOGLE_API_KEY`: Gemini API key, configured as a secret on the backend host, never committed to Git.
-Optional:
-- `PLANNER_DATA_DIR`: absolute path to the directory holding the three artefacts above.
-- `GEMINI_MODEL`: defaults to `gemini-3.6-flash`.
-- `ALLOWED_ORIGINS`: comma-separated origins. Include `https://venkatachandrasekharsaladi.github.io`.
+1. Open https://render.com/ and sign in with GitHub.
+2. Choose **New → Blueprint** and select `venkatachandrasekharsaladi/AIStudent_Planner`.
+3. Render reads the root `render.yaml` and creates the Docker web service.
+4. When prompted, enter a newly created Gemini key for the `GOOGLE_API_KEY` secret. Never reuse a key that has been pasted into a chat or committed to source control.
+5. Wait for the Docker build and first startup. The first startup downloads the sentence-transformer embedding model and can take several minutes.
+6. Copy the deployed service URL, e.g. `https://ai-student-planner-api.onrender.com`.
 
-Start command:
+The free Render service may sleep when idle and can have cold starts. Its local filesystem is ephemeral, so SQLite progress history is not guaranteed to survive restarts/redeploys. Persistent production history requires a managed database or a paid persistent disk.
 
-`uvicorn main:app --host 0.0.0.0 --port 8000`
+## 3. Verify the backend before connecting the page
 
-Health check:
-- `GET /health`
-- `GET /students`
-- `POST /run`
+Open `https://YOUR-SERVICE.onrender.com/health`. It must return `"status":"ok"` and `"graph_ready":true`. If it returns `not_ready`, read its `error` field and the Render logs; do not connect the frontend until this is fixed.
 
-### Request body
-
+Open `https://YOUR-SERVICE.onrender.com/docs` and test `POST /run` with:
 ```json
 {
   "student_id": "S0001",
@@ -58,36 +40,20 @@ Health check:
   "available_hours_per_week": 10
 }
 ```
+A successful response must contain non-empty outputs and `agent_status.performance`, `planning`, `learning`, and `monitoring` all set to true.
 
-### Returned fields
+## 4. Connect GitHub Pages
 
-```json
-{
-  "student_id": "S0001",
-  "student_profile": {},
-  "risk_probability": 0.25,
-  "performance_report": "...",
-  "study_plan": "...",
-  "retrieved_context": "...",
-  "learning_answer": "...",
-  "monitoring_report": "...",
-  "agent_status": {
-    "performance": true,
-    "planning": true,
-    "learning": true,
-    "monitoring": true
-  }
-}
-```
+Open https://venkatachandrasekharsaladi.github.io/AIStudent_Planner/ and paste the backend base URL into **LangGraph backend URL** as `https://YOUR-SERVICE.onrender.com/run`, then run all four agents.
 
-## What remains to make the live service work
+GitHub Pages serves only the static interface. Python, Random Forest, LangGraph, ChromaDB and Gemini execute on Render. Never place the Gemini key in `index.html`.
 
-A GitHub Pages site cannot run Python processes, Random Forest, LangGraph, ChromaDB or the Gemini API. The front end and adapter code have been committed, but a hosted backend must still be provisioned and supplied with the real Colab artefacts and Gemini secret. That hosting, secret entry and artefact upload must be completed in the hosting provider account; they are not performed by GitHub Pages.
+## 5. Agent fidelity
 
-Do not put the Gemini key in `index.html`, repository secrets exposed to client-side JavaScript, or a public file. Use backend-host environment secrets.
+The API reproduces the notebook's four agent functions and exact sequential graph:
+`START → performance → planning → learning → monitoring → END`.
+The optional available-hours input updates the student profile passed to the original planning prompt. Progress submissions are inserted into the existing SQLite `progress_log` table. The graph remains sequential and does not loop from monitoring back to planning.
 
-## Compatibility / evaluation
+## 6. GitHub Pages
 
-The adapter recreates the same model/RAG/agent sequence from the notebook, rather than loading a Python graph object serialized from Colab. Confirm that the hosted `risk_model.joblib`, CSV and Chroma collection were exported from the current notebook run. Check each returned `agent_status` value and all output fields after a request. An HTTP 200 response alone does not prove each output was populated.
-
-The synthetic student dataset is demonstration data. Risk scores are model outputs trained on a heuristic synthetic label and should not be interpreted as validated predictions of real student outcomes.
+The existing workflow at `.github/workflows/pages.yml` deploys the static `index.html`. In GitHub repository Settings → Pages, set the source to **GitHub Actions** if it is not already configured.

@@ -5,6 +5,9 @@ numpy==2.2.5
 scikit-learn==1.9.1
 joblib==1.4.2
 langgraph==0.4.8
+langgraph-checkpoint==2.1.2
+langgraph-prebuilt==0.2.2
+langgraph-sdk==0.1.70
 langchain-core==0.3.63
 langchain-google-genai==2.1.5
 langchain-chroma==0.2.4

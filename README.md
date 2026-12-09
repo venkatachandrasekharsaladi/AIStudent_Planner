@@ -1,59 +1,93 @@
-# AI Student Performance & Study Planning System
+# AI Student Planner — Deployment and Integration
 
-Static GitHub Pages interface for the multi-agent student planner.
+This repository now contains a static GitHub Pages front end and a FastAPI backend adapter that runs the four-node LangGraph workflow.
 
-## Four agent panels
+## GitHub Pages frontend
 
-1. **Performance Analysis** — Random Forest risk probability and Gemini explanation.
-2. **Study Planning** — personalised seven-day plan.
-3. **Learning Support (RAG)** — retrieved ChromaDB context and Gemini answer.
-4. **Progress Monitoring** — review of progress against the plan.
+Files:
+- `index.html`: dashboard UI.
+- `.github/workflows/pages.yml`: automatic Pages deployment on push to main.
 
-The dashboard also displays the student profile, risk estimate, complete agent outputs, and a workflow execution trace.
-
-## GitHub Pages
-
-In repository **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
-
-The site will be available at:
+Enable Pages in Settings → Pages if it is not already enabled. Choose GitHub Actions as the build/deployment source. After the workflow completes, open:
 
 https://venkatachandrasekharsaladi.github.io/AIStudent_Planner/
 
-## Important architecture boundary
+The dashboard can receive an API URL in the backend URL field. It can also be supplied as a URL query parameter, for example:
 
-GitHub Pages hosts static HTML/CSS/JavaScript only. It does not run Python, LangGraph, scikit-learn, ChromaDB or Gemini. The real workflow must be exposed by a separate Python API service. This repository contains the front-end only; it does not alter the original notebook or backend.
+`https://venkatachandrasekharsaladi.github.io/AIStudent_Planner/?api=https%3A%2F%2FYOUR-HOST%2Frun`
 
-In the dashboard, set the **LangGraph backend URL** to your API endpoint. The browser sends a POST JSON request:
+## Python backend
+
+Files:
+- `backend/main.py`: FastAPI wrapper around the four agent functions and LangGraph sequence.
+- `backend/requirements.txt`: backend dependencies.
+- `backend/Dockerfile`: container build.
+
+The backend expects these artefacts inside `backend/data/` (or under the directory selected by `PLANNER_DATA_DIR`):
+- `student_data.csv`
+- `risk_model.joblib`
+- `chroma_db/` with the `student_learning_resources` collection
+
+Copy/export these from the output directory of the existing Colab notebook. The backend does not generate substitute artefacts. The model and vector collection must be made from the same schema/embedding setup as the notebook.
+
+### Environment variables on the backend host
+
+Required:
+- `GOOGLE_API_KEY`: Gemini API key, configured as a secret on the backend host, never committed to Git.
+Optional:
+- `PLANNER_DATA_DIR`: absolute path to the directory holding the three artefacts above.
+- `GEMINI_MODEL`: defaults to `gemini-3.6-flash`.
+- `ALLOWED_ORIGINS`: comma-separated origins. Include `https://venkatachandrasekharsaladi.github.io`.
+
+Start command:
+
+`uvicorn main:app --host 0.0.0.0 --port 8000`
+
+Health check:
+- `GET /health`
+- `GET /students`
+- `POST /run`
+
+### Request body
 
 ```json
 {
   "student_id": "S0001",
-  "question": "How can I catch up without burning out?",
-  "progress_update": "I completed two revision tasks this week.",
+  "question": "I keep missing study sessions. How can I catch up without burning out?",
+  "progress_update": "Initial assessment; no tasks have been marked complete yet.",
   "available_hours_per_week": 10
 }
 ```
 
-Expected response fields (the dashboard accepts these names and a few aliases):
+### Returned fields
 
 ```json
 {
-  "student_profile": {
-    "previous_grade": 68,
-    "attendance": 92,
-    "study_hours_per_week": 10
-  },
-  "risk_probability": 0.23,
-  "performance_report": "…",
-  "study_plan": "…",
-  "retrieved_context": "…",
-  "learning_answer": "…",
-  "monitoring_report": "…"
+  "student_id": "S0001",
+  "student_profile": {},
+  "risk_probability": 0.25,
+  "performance_report": "...",
+  "study_plan": "...",
+  "retrieved_context": "...",
+  "learning_answer": "...",
+  "monitoring_report": "...",
+  "agent_status": {
+    "performance": true,
+    "planning": true,
+    "learning": true,
+    "monitoring": true
+  }
 }
 ```
 
-The response should be the final state returned from the LangGraph invocation. Adapt the API response mapping to your existing graph's state keys without modifying the underlying agents. The API must enable CORS for the Pages origin. Keep Gemini credentials on the backend; never add them to this static repository.
+## What remains to make the live service work
 
-## Current state
+A GitHub Pages site cannot run Python processes, Random Forest, LangGraph, ChromaDB or the Gemini API. The front end and adapter code have been committed, but a hosted backend must still be provisioned and supplied with the real Colab artefacts and Gemini secret. That hosting, secret entry and artefact upload must be completed in the hosting provider account; they are not performed by GitHub Pages.
 
-The interface is a standalone static dashboard. Until a backend URL is configured, its panels intentionally remain empty rather than showing fabricated agent results.
+Do not put the Gemini key in `index.html`, repository secrets exposed to client-side JavaScript, or a public file. Use backend-host environment secrets.
+
+## Compatibility / evaluation
+
+The adapter recreates the same model/RAG/agent sequence from the notebook, rather than loading a Python graph object serialized from Colab. Confirm that the hosted `risk_model.joblib`, CSV and Chroma collection were exported from the current notebook run. Check each returned `agent_status` value and all output fields after a request. An HTTP 200 response alone does not prove each output was populated.
+
+The synthetic student dataset is demonstration data. Risk scores are model outputs trained on a heuristic synthetic label and should not be interpreted as validated predictions of real student outcomes.
